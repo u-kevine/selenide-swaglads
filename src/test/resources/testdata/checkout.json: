@@ -1,0 +1,9 @@
+{
+  "customer": { "firstName": "Jane", "lastName": "Tester", "postalCode": "10001" },
+  "invalidCheckouts": [
+    { "description": "Missing first name",  "info": { "firstName": "",     "lastName": "Tester", "postalCode": "10001" }, "expectedError": "Error: First Name is required" },
+    { "description": "Missing last name",   "info": { "firstName": "Jane", "lastName": "",       "postalCode": "10001" }, "expectedError": "Error: Last Name is required" },
+    { "description": "Missing postal code", "info": { "firstName": "Jane", "lastName": "Tester", "postalCode": ""      }, "expectedError": "Error: Postal Code is required" },
+    { "description": "All fields empty",    "info": { "firstName": "",     "lastName": "",       "postalCode": ""      }, "expectedError": "Error: First Name is required" }
+  ]
+}

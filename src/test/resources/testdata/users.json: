@@ -1,0 +1,16 @@
+{
+  "users": {
+    "STANDARD":           { "username": "standard_user",           "password": "secret_sauce" },
+    "LOCKED_OUT":         { "username": "locked_out_user",         "password": "secret_sauce" },
+    "PROBLEM":            { "username": "problem_user",            "password": "secret_sauce" },
+    "PERFORMANCE_GLITCH": { "username": "performance_glitch_user", "password": "secret_sauce" },
+    "ERROR":              { "username": "error_user",              "password": "secret_sauce" },
+    "VISUAL":             { "username": "visual_user",             "password": "secret_sauce" }
+  },
+  "invalidLogins": [
+    { "description": "Empty username", "username": "",              "password": "secret_sauce", "expectedError": "Epic sadface: Username is required" },
+    { "description": "Empty password", "username": "standard_user", "password": "",             "expectedError": "Epic sadface: Password is required" },
+    { "description": "Wrong password", "username": "standard_user", "password": "wrong_pass",   "expectedError": "Epic sadface: Username and password do not match any user in this service" },
+    { "description": "Unknown user",   "username": "ghost_user",    "password": "secret_sauce", "expectedError": "Epic sadface: Username and password do not match any user in this service" }
+  ]
+}
