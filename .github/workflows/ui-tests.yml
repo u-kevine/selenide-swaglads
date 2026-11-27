@@ -1,0 +1,223 @@
+name: UI Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:                 
+  schedule:
+    - cron: "0 6 * * 1-5"            
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write                    
+  checks: write                      
+
+jobs:
+  smoke:
+    name: Smoke (chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run smoke suite
+        run: mvn -B test -Dsuite=smoke -Dbrowser=chrome -Dheadless=true
+      - name: Publish test results
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: target/surefire-reports/TEST-*.xml
+          check_name: Smoke results (chrome)
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-smoke-chrome
+          path: target/allure-results
+          retention-days: 14
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-smoke-chrome
+          path: target/selenide-reports
+          retention-days: 14
+
+  regression:
+    name: Regression (${{ matrix.browser }})
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run regression suite
+        run: mvn -B test -Dsuite=regression -Dbrowser=${{ matrix.browser }} -Dheadless=true
+      - name: Publish test results
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: target/surefire-reports/TEST-*.xml
+          check_name: Regression results (${{ matrix.browser }})
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-regression-${{ matrix.browser }}
+          path: target/allure-results
+          retention-days: 14
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-regression-${{ matrix.browser }}
+          path: target/selenide-reports
+          retention-days: 14
+
+  docker:
+    name: Smoke in Docker
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run tests in containers
+        run: SUITE=smoke docker compose up --build --exit-code-from tests-chrome tests-chrome
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - name: Upload Docker run reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-run-reports
+          path: |
+            target/surefire-reports
+            target/selenide-reports
+          retention-days: 7
+
+  report:
+    name: Allure report
+    needs: [smoke, regression]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Download all Allure results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: downloaded
+      - name: Restore report history
+        uses: actions/checkout@v4
+        continue-on-error: true      
+        with:
+          ref: gh-pages
+          path: gh-pages
+      - name: Merge results and tag each with its browser
+        run: |
+          mkdir -p target/allure-results
+          for dir in downloaded/allure-results-*; do
+            browser="${dir##*-}"
+            for f in "$dir"/*-result.json; do
+              [ -e "$f" ] || continue
+              jq --arg b "$browser" \
+                '.historyId = ((.historyId // "") + "-" + $b)
+                 | .parameters = ((.parameters // []) + [{"name":"browser","value":$b}])' \
+                "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            done
+            cp -r "$dir"/. target/allure-results/
+          done
+          if [ -d gh-pages/history ]; then cp -r gh-pages/history target/allure-results/; fi
+      - name: Generate Allure report
+        run: mvn -B allure:report
+      - name: Upload Allure report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: target/allure-report
+          retention-days: 30
+      - name: Publish to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: target/allure-report
+
+  notify:
+    name: Notify
+    needs: [smoke, regression, docker, report]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+      REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Compute overall status
+        id: status
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') }}" = "true" ]; then
+            echo "icon=:x:" >> "$GITHUB_OUTPUT"; echo "text=FAILED" >> "$GITHUB_OUTPUT"
+          else
+            echo "icon=:white_check_mark:" >> "$GITHUB_OUTPUT"; echo "text=PASSED" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Job summary
+        run: |
+          {
+            echo "## Swag Labs UI tests: ${{ steps.status.outputs.text }}"
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| Smoke | ${{ needs.smoke.result }} |"
+            echo "| Regression | ${{ needs.regression.result }} |"
+            echo "| Docker | ${{ needs.docker.result }} |"
+            echo "Report: $REPORT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Slack notification
+        if: env.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v2.0.0
+        with:
+          webhook: ${{ env.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            text: "${{ steps.status.outputs.icon }} Swag Labs UI tests ${{ steps.status.outputs.text }} on ${{ github.ref_name }} by ${{ github.actor }}. Run: ${{ env.RUN_URL }} Report: ${{ env.REPORT_URL }}"
+      - name: E-mail on failure
+        if: env.MAIL_USERNAME != '' && contains(needs.*.result, 'failure')
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          to: ${{ secrets.MAIL_TO }}
+          from: Swag Labs CI
+          subject: "UI tests FAILED on ${{ github.ref_name }}"
+          body: |
+            Smoke: ${{ needs.smoke.result }}
+            Regression: ${{ needs.regression.result }}
+            Docker: ${{ needs.docker.result }}
+            Run: ${{ env.RUN_URL }}
