@@ -5,3 +5,4 @@ allure-report/
 *.iml
 .vscode/
 .DS_Storebuild/
+.allure/
