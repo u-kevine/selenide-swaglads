@@ -6,3 +6,4 @@ allure-report/
 .vscode/
 .DS_Storebuild/
 .allure/
+node_modules/

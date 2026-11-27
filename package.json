@@ -1,0 +1,24 @@
+{
+  "name": "selenide-swaglads",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/u-kevine/selenide-swaglads.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/u-kevine/selenide-swaglads/issues"
+  },
+  "homepage": "https://github.com/u-kevine/selenide-swaglads#readme",
+  "devDependencies": {
+    "allure": "^3.33.0"
+  }
+}
