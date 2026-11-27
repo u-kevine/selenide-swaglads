@@ -1,0 +1,60 @@
+services:
+  chrome:
+    image: selenium/standalone-chrome:4.25.0
+    shm_size: 2gb                      
+    environment:
+      - SE_NODE_MAX_SESSIONS=3         
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true
+    ports:
+      - "4444:4444"                    
+      - "7900:7900"                    
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4444/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  firefox:
+    image: selenium/standalone-firefox:4.25.0
+    profiles: ["firefox"]              
+    shm_size: 2gb
+    environment:
+      - SE_NODE_MAX_SESSIONS=3
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true
+    ports:
+      - "4445:4444"
+      - "7901:7900"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4444/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  tests-chrome:
+    build: .
+    depends_on:
+      chrome:
+        condition: service_healthy
+    command: >
+      test
+      -Dsuite=${SUITE:-all}
+      -Dbrowser=chrome
+      -Dheadless=true
+      -Dremote=http://chrome:4444/wd/hub
+    volumes:
+      - ./target:/app/target           
+
+  tests-firefox:
+    build: .
+    profiles: ["firefox"]
+    depends_on:
+      firefox:
+        condition: service_healthy
+    command: >
+      test
+      -Dsuite=${SUITE:-all}
+      -Dbrowser=firefox
+      -Dheadless=true
+      -Dremote=http://firefox:4444/wd/hub
+    volumes:
+      - ./target:/app/target
