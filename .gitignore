@@ -4,6 +4,7 @@ allure-report/
 .idea/
 *.iml
 .vscode/
-.DS_Storebuild/
+.DS_Store
+build/
 .allure/
 node_modules/
