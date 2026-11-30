@@ -118,7 +118,7 @@ The runner image holds only JDK and Maven with dependencies pre-cached; browsers
 `.github/workflows/ui-tests.yml` runs on every push and pull request, nightly on weekdays and on demand:
 
 1. **smoke** on headless Chrome (fast gate)
-2. **regression** on a Chrome + Firefox matrix (after smoke passes)
+2. **regression** on a Chrome 
 3. **docker** runs the smoke suite through Docker Compose and Selenium Grid
 4. **report** merges all results, keeps history from `gh-pages`, builds Allure and publishes it to GitHub Pages (main/master only); the report is also downloadable as an artifact
 5. **notify** writes a job summary and sends Slack and/or e-mail notifications
@@ -140,3 +140,4 @@ The `Jenkinsfile` provides parameters for suite, browser and headless mode, trig
 | Containerization (15) | `Dockerfile`, `docker-compose.yml`, `.dockerignore` |
 | CI pipeline and notification (15) | `.github/workflows/ui-tests.yml`, `Jenkinsfile` |
 | Reports (5) | Allure (`mvn allure:serve`, GitHub Pages), screenshots on failure, Surefire XML |
+g
