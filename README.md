@@ -82,7 +82,6 @@ Classes run in parallel (3 threads); each test gets its own fresh browser, so te
 | CartTest | badge counting, cart contents with price/quantity, remove from cart page, remove from inventory, cart persists while shopping, empty cart, reset app state |
 | CheckoutTest | end-to-end checkout for 3 order combinations with item total / 8% tax / total verification (soft asserts), 4 data-driven form validation cases, cancel on information step, cancel on overview step |
 
-Note: Swag Labs has no search box, so "product search" is implemented as a keyword lookup over the rendered product list (`InventoryPage.searchProducts`), checked against the catalog in `products.json`.
 
 ## Assertions and waits
 
@@ -118,7 +117,7 @@ The runner image holds only JDK and Maven with dependencies pre-cached; browsers
 `.github/workflows/ui-tests.yml` runs on every push and pull request, nightly on weekdays and on demand:
 
 1. **smoke** on headless Chrome (fast gate)
-2. **regression** on a Chrome 
+2. **regression** on a Chrome + Firefox matrix (after smoke passes)
 3. **docker** runs the smoke suite through Docker Compose and Selenium Grid
 4. **report** merges all results, keeps history from `gh-pages`, builds Allure and publishes it to GitHub Pages (main/master only); the report is also downloadable as an artifact
 5. **notify** writes a job summary and sends Slack and/or e-mail notifications
@@ -140,4 +139,3 @@ The `Jenkinsfile` provides parameters for suite, browser and headless mode, trig
 | Containerization (15) | `Dockerfile`, `docker-compose.yml`, `.dockerignore` |
 | CI pipeline and notification (15) | `.github/workflows/ui-tests.yml`, `Jenkinsfile` |
 | Reports (5) | Allure (`mvn allure:serve`, GitHub Pages), screenshots on failure, Surefire XML |
-g
