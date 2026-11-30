@@ -19,15 +19,15 @@ public final class DriverConfig {
         Configuration.browser = TestConfig.browser();
         Configuration.headless = TestConfig.headless();
         Configuration.browserSize = TestConfig.browserSize();
-        Configuration.timeout = TestConfig.timeoutMs();       // automatic wait for every should/click
+        Configuration.timeout = TestConfig.timeoutMs();       
         Configuration.pageLoadTimeout = 30_000;
-        Configuration.screenshots = true;                     // screenshot when a Selenide check fails
+        Configuration.screenshots = true;                     
         Configuration.savePageSource = true;
         Configuration.reportsFolder = "target/selenide-reports";
 
         String remote = TestConfig.remoteUrl();
         if (!remote.isBlank()) {
-            Configuration.remote = remote;                    // Selenium Grid, used in Docker
+            Configuration.remote = remote;                   
         }
         Configuration.browserCapabilities = capabilitiesFor(Configuration.browser);
     }
