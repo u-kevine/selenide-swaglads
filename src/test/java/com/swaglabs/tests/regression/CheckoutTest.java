@@ -63,7 +63,7 @@ public class CheckoutTest extends BaseTest {
         soft.assertAll();
 
         CheckoutCompletePage complete = overview.finish();
-        complete.completeHeader().shouldHave(exactText("Thank you!"));
+        complete.completeHeader().shouldHave(exactText("Thank you for your order!"));
         complete.completeText().shouldBe(visible);
         complete.header().shouldHaveCartCount(0);
 
@@ -86,7 +86,7 @@ public class CheckoutTest extends BaseTest {
                 .fillForm(testCase.info())
                 .continueExpectingError()
                 .shouldShowError(testCase.expectedError())
-                .shouldBeOpened();   // still on step one
+                .shouldBeOpened();   
     }
 
     @Test(groups = "regression", description = "Cancel on the information step returns to the cart")
