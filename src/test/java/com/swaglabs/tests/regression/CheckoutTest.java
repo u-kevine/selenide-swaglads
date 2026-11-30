@@ -63,7 +63,7 @@ public class CheckoutTest extends BaseTest {
         soft.assertAll();
 
         CheckoutCompletePage complete = overview.finish();
-        complete.completeHeader().shouldHave(exactText("Thank you for your order!"));
+        complete.completeHeader().shouldHave(exactText("Thank you!"));
         complete.completeText().shouldBe(visible);
         complete.header().shouldHaveCartCount(0);
 
