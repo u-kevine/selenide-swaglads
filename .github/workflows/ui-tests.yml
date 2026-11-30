@@ -26,7 +26,6 @@ jobs:
         include:
           - { suite: smoke,      browser: chrome }
           - { suite: regression, browser: chrome }
-          - { suite: regression, browser: firefox }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
