@@ -82,7 +82,6 @@ Classes run in parallel (3 threads); each test gets its own fresh browser, so te
 | CartTest | badge counting, cart contents with price/quantity, remove from cart page, remove from inventory, cart persists while shopping, empty cart, reset app state |
 | CheckoutTest | end-to-end checkout for 3 order combinations with item total / 8% tax / total verification (soft asserts), 4 data-driven form validation cases, cancel on information step, cancel on overview step |
 
-Note: Swag Labs has no search box, so "product search" is implemented as a keyword lookup over the rendered product list (`InventoryPage.searchProducts`), checked against the catalog in `products.json`.
 
 ## Assertions and waits
 
@@ -117,26 +116,20 @@ The runner image holds only JDK and Maven with dependencies pre-cached; browsers
 
 `.github/workflows/ui-tests.yml` runs on every push and pull request, nightly on weekdays and on demand:
 
-1. **smoke** on headless Chrome (fast gate)
-2. **regression** on a Chrome + Firefox matrix (after smoke passes)
-3. **docker** runs the smoke suite through Docker Compose and Selenium Grid
-4. **report** merges all results, keeps history from `gh-pages`, builds Allure and publishes it to GitHub Pages (main/master only); the report is also downloadable as an artifact
-5. **notify** writes a job summary and sends Slack and/or e-mail notifications
+1. **test** runs a matrix of smoke on Chrome, plus regression on Chrome and Firefox, in parallel
+2. **docker** runs the smoke suite through Docker Compose and Selenium Grid
+3. **report** merges all results, keeps history from `gh-pages`, builds Allure and publishes it to GitHub Pages (pushes to main only; on other runs it's a downloadable artifact), then writes a job summary and posts the result of every run (passed, failed or cancelled) to Slack with links to the run and the report
 
 Test results also appear as GitHub checks, and screenshots are uploaded as artifacts on failure.
 
-Setup steps: enable GitHub Pages from the `gh-pages` branch (created on the first run on main). Optional secrets: `SLACK_WEBHOOK_URL` (Slack incoming webhook), and `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_TO` for e-mail (for Gmail use an app password). Without these secrets the notification steps are skipped, and GitHub still e-mails the commit author on failure by default.
+Setup steps:
 
-## CI: Jenkins (alternative)
+1. Enable GitHub Pages from the `gh-pages` branch (created on the first run on main).
+2. Create a Slack incoming webhook (api.slack.com/apps → Create New App → Incoming Webhooks → Add New Webhook to Workspace) and pick the channel for alerts.
+3. Add it as the repository secret `SLACK_WEBHOOK_URL` (Settings → Secrets and variables → Actions).
 
-The `Jenkinsfile` provides parameters for suite, browser and headless mode, triggers on GitHub push and nightly, publishes JUnit and Allure reports, archives screenshots and sends e-mail on unstable or failed builds. Required plugins and tool names are listed at the top of the file.
+Without the secret the Slack step is skipped. GitHub also e-mails the commit author about failed runs by default.
 
-## Mapping to the grading scheme
+### Notifications
 
-| Metric | Where |
-|---|---|
-| Selenide setup, POM, test data (25) | `pom.xml`, `config/`, `pages/`, `components/`, `data/`, `testdata/*.json` |
-| Test suite (40) | `tests/smoke`, `tests/regression`, `suites/*.xml`; hard + soft assertions, automatic waits, data providers, parallel execution, headless multi-browser |
-| Containerization (15) | `Dockerfile`, `docker-compose.yml`, `.dockerignore` |
-| CI pipeline and notification (15) | `.github/workflows/ui-tests.yml`, `Jenkinsfile` |
-| Reports (5) | Allure (`mvn allure:serve`, GitHub Pages), screenshots on failure, Surefire XML |
+Every run posts a message to Slack: green for passed, red for failed, yellow for cancelled. Each message shows the smoke, regression and Docker results, the branch, who triggered the run, and links to the run and the Allure report.
